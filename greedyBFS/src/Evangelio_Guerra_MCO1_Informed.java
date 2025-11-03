@@ -1,0 +1,726 @@
+import java.util.*;
+
+class Tile{
+   protected String icon;
+   protected ArrayList<Integer> coords = new ArrayList<>();
+   protected int h;
+
+   Tile(String i, int x, int y){
+        this.icon = i;
+        this.coords.add(x);
+        this.coords.add(y);
+        this.h = 0;
+   }
+
+   public String getIcon(){
+        return icon;
+   }
+
+   public void setIcon(String s){
+        this.icon = s;
+   }
+
+   public ArrayList<Integer> getCoords(){
+        return coords;
+   }
+
+   public int getX(){
+        return coords.get(0);
+   }
+
+   public int getY(){
+        return coords.get(1);
+   }
+
+   public void setH(int h){
+        this.h = h;
+   }
+
+   public int getH(){
+        return h;
+   }
+}
+
+class CustomComparator implements Comparator<Tile>{
+
+    public int compare(Tile t1, Tile t2){
+      if (t1.getH() > t2.getH())
+        return 1;
+      else if (t1.getH() < t2.getH())
+        return -1;
+
+      return 0;
+   }
+
+}
+//x coord is row / what floor agent is on
+//y coord is column / what tile agent is on
+
+class Agent extends Tile{
+    private ArrayList<Tile> tasks;
+    private int fatigue = 0;
+    private int movCount = 0;
+
+    public Agent(String i, int x, int y, ArrayList<Tile> tasks){
+        super(i, x, y);
+        this.tasks = tasks;
+    }
+
+    public void move(int row, int col, int MAX_COL){
+        if(col == MAX_COL - 1){
+            this.coords.set(0, row);
+            this.coords.set(1, col);
+            //this.incMove();
+            //this.incMove();
+        } else if(col == 0){
+            this.coords.set(0, row);
+            this.coords.set(1, col);
+            //this.incFatigue();
+            //this.incMove();
+        }
+    
+        this.coords.set(0, row);
+        this.coords.set(1, col);
+        this.incMove();
+        
+    }
+    
+    public void updateTasks(ArrayList<Tile> tasks){
+        this.tasks = tasks;
+    }
+
+    public ArrayList<Tile> getTasks(){
+        return tasks;
+    }
+        
+
+    public int tasksLeft(){
+        return tasks.size();
+    }
+
+    //added fatigue
+    public int getFatigue(){
+        return this.fatigue;
+    }
+
+    public void incFatigue(){
+        this.fatigue++;
+    }
+
+    public void incMove(){
+        this.movCount++;
+    }
+
+    public int getMovCount(){
+        return this.movCount;
+    }
+
+    public Tile scan(int MAX_ROW, int MAX_COL, Tile[][] boardTiles, int incRow, int incCol){
+        for(int i = 0; i < MAX_ROW; i++){
+            for(int j = 0; j < MAX_COL; j++){
+                if(this.getX()+incRow == i && this.getY()+incCol == j){
+                    return boardTiles[i][j];
+                }
+            }
+        }
+        return new Tile("", this.getX()+incRow, this.getY()+incCol);
+    }
+
+    public void end(){
+        System.out.println();
+        System.out.println("Agent has completed all tasks and returned back to Boss");
+        System.out.println();
+    }
+
+
+}
+
+class gameLevel{
+    int MAX_ROW;
+    int MAX_COL;
+    Tile[][] boardTiles;
+    Tile boss;
+    ArrayList<Tile> taskTiles;
+    int srow;
+    int scol;
+
+    public gameLevel(int rows, int cols, Tile[][] board, Tile boss, ArrayList<Tile> tasks, int srow, int scol){
+        this.MAX_ROW = rows;
+        this.MAX_COL = cols;
+        this.boardTiles = board;
+        this.boss = boss;
+        this.taskTiles = tasks;
+        this.srow = srow;
+        this.scol = scol;
+    }
+}
+
+
+
+
+public class Evangelio_Guerra_MCO1_Informed {
+
+    /*------------------------------------------ INITIALIZE GAME LEVELS ------------------------------------------ */
+    public static gameLevel setupLvlOne(){
+        int MAX_ROW = 4;
+        int MAX_COL = 5;
+        Tile boardTiles[][] = new Tile[MAX_ROW][MAX_COL];
+        ArrayList<Tile> taskTiles = new ArrayList<>();
+
+        for(int i = 0; i < MAX_ROW; i++){ 
+            for(int j = 0; j < MAX_COL; j++){
+                if(j == 0)
+                    boardTiles[i][j] = new Tile("//", i, j);
+                else if (j == MAX_COL-1)
+                    boardTiles[i][j] = new Tile("E", i, j);
+                else
+                    boardTiles[i][j] = new Tile("[ ]", i, j);
+            }
+        }
+
+        // Level 1 Layout
+        Tile boss = new Tile("[B]", 2, 1); //setting up boss tile
+        boardTiles[boss.getX()][boss.getY()] = boss;
+        
+        Tile task1 = new Tile("[T]", 1, 1); //setting up task tile
+        boardTiles[task1.getX()][task1.getY()] = task1;
+        taskTiles.add(task1);
+
+        Tile task2 = new Tile("[T]", 3, 2); //setting up task tile
+        boardTiles[task2.getX()][task2.getY()] = task2;
+        taskTiles.add(task2);
+
+        
+        // Agent starts at (0, 1)
+        int startX = 0;
+        int startY = 1;
+
+        return new gameLevel(MAX_ROW, MAX_COL, boardTiles, boss, taskTiles, startX, startY);
+    }
+
+    public static gameLevel setupLvlTwo(){
+        int MAX_ROW = 4;
+        int MAX_COL = 5;
+        Tile boardTiles[][] = new Tile[MAX_ROW][MAX_COL];
+        ArrayList<Tile> taskTiles = new ArrayList<>();
+
+        for(int i = 0; i < MAX_ROW; i++){ 
+            for(int j = 0; j < MAX_COL; j++){
+                if(j == 0)
+                    boardTiles[i][j] = new Tile("//", i, j);
+                else if (j == MAX_COL-1)
+                    boardTiles[i][j] = new Tile("E", i, j);
+                else
+                    boardTiles[i][j] = new Tile("[ ]", i, j);
+            }
+        }
+
+        // Level 1 Layout
+        Tile boss = new Tile("[B]", 2, 1); //setting up boss tile
+        boardTiles[boss.getX()][boss.getY()] = boss;
+        
+        Tile task1 = new Tile("[T]", 1, 1); //setting up task tile
+        boardTiles[task1.getX()][task1.getY()] = task1;
+        taskTiles.add(task1);
+
+        Tile task2 = new Tile("[T]", 3, 2); //setting up task tile
+        boardTiles[task2.getX()][task2.getY()] = task2;
+        taskTiles.add(task2);
+
+        Tile underMaint = new Tile("M ", 3, 0);
+        boardTiles[underMaint.getX()][underMaint.getY()] = underMaint;
+
+        //Tile sekyu = new Tile("[S]",3, 1);
+        //boardTiles[sekyu.getX()][sekyu.getY()] = sekyu;
+
+        
+        // Agent starts at (0, 1)
+        int startX = 0;
+        int startY = 1;
+
+
+        return new gameLevel(MAX_ROW, MAX_COL, boardTiles, boss, taskTiles, startX, startY);
+    }
+
+    /*------------------------------------------ PRINT BOARD ------------------------------------------*/
+
+    /*
+     * printBoard -> prints all tiles on the board
+     * 
+     * @param MAX_ROW - max amount of rows on the board
+     * @param MAX_COL - max amount of columns on the board
+     * @param boardTiles - all tiles on the board
+     * @param agent - agent object/tile 
+     */
+    //2d array ver
+    public static void printBoard(int MAX_ROW, int MAX_COL, Tile[][] boardTiles, Agent agent){
+        System.out.println();
+        for(int i = 0; i < MAX_ROW; i++){
+            for(int j = 0; j < MAX_COL; j++){
+                if(agent.getX() == i && agent.getY() == j){
+                    if(j != 0 && j != MAX_COL-1)
+                        System.out.print("[" + agent.getIcon() + "]"); //if agent is on a room tile
+                    else if (j == 0)
+                            System.out.print(agent.getIcon() + " "); //if agent is on a stairs tile
+                        else
+                            System.out.print(agent.getIcon()); //if agent is on elevator tile
+                }
+                
+                else{ //print all other tiles
+                        System.out.print(boardTiles[i][j].getIcon());
+                    }
+                }
+                System.out.println();
+            }
+
+        }
+    
+
+    /*
+     * removeTask -> if the agent's coords are the same as a task tile, this function removes the task from
+     *               the agent's taskTiles list and the replaces the icon to an empty room "[ ]" on the boards
+     * 
+     * @param boardtiles - all tiles on the board
+     * @param taskTiles - list of task tiles of agent
+     * @param removeTaskTiles - contains task to be removed
+     * @agent - agent object
+     */
+    public static void removeTask(Tile[][] boardTiles, ArrayList<Tile> removeTaskTile, Agent agent, int MAX_ROW, int MAX_COL){
+
+        String taskIcon = "[T]";
+        ArrayList<Tile> tasks = agent.getTasks();
+
+        for(int i  = 0; i < MAX_ROW; i++){
+            for(int j = 0; j < MAX_COL; j++){
+                if(agent.getX() == i && agent.getY() == j){ //if agent is on curr's coords
+                    if(taskIcon.equals(boardTiles[i][j].getIcon())){
+                        removeTaskTile.add(boardTiles[i][j]);
+                        boardTiles[i][j].setIcon("[ ]");
+                    }
+                }
+            }
+        }
+
+       tasks.removeAll(removeTaskTile); //remove task from taskTiles list
+       agent.updateTasks(tasks); 
+
+    }
+
+
+    /****************************************************  INTEGRATING DFS HERE ********************************************/
+
+    //vectors to use for moving left, up, right, down respectively
+    static int vRow[] = {0, 1, 0, -1};
+    static int vCol[] = {-1, 0, 1, 0};
+
+    //static int vBRow[] = {-1, 0, 1, 0};
+    //static int vBCol[] = {0, 1, 0, -1};
+
+    static class pos {
+        public int row,col;
+
+        public pos(int row, int col){
+            this.row = row;
+            this.col = col;
+        }
+
+        public void setPos(int row, int col){
+            this.row = row;
+            this.col = col;
+        }
+    }
+
+
+    static Boolean isVerticalMove(int row, int col, int MAX_ROW, int MAX_COL, Agent agent, Tile[][] grid){
+        if(col != 0 && col != MAX_COL -1){
+            return false;
+        }
+
+        if((agent.scan(MAX_ROW, MAX_COL, grid, 1, 0).getIcon().equals("M ")) || agent.scan(MAX_ROW, MAX_COL, grid, -1, 0).getIcon().equals("M ")){
+            return false;
+        }
+        
+
+        return true;
+    }
+
+    //check if you can still explore that cell
+    static Boolean isValid(Boolean visited[][], int row, int col, int MAX_ROW, int MAX_COL, Tile[][] grid, Agent agent){
+        // if out of the grid
+        if(row < 0 || col < 0 || row >= MAX_ROW || col >= MAX_COL){
+            return false;
+            
+        }
+    
+        if (visited[row][col]){
+            return false;
+        }
+
+        String icon = grid[row][col].getIcon();
+
+        if(icon.equals("M ") || icon.equals("[S]")){
+            return false;
+        }
+
+        if(row != agent.getX()){
+            return isVerticalMove(row, col,  MAX_ROW, MAX_COL, agent, grid);
+        }
+        
+        return true;
+    }
+
+    public static int heuristic(int adjRow, int adjCol, int tRow, int tCol, int maxR, int maxC){
+
+        int ctr = 0;
+        int mid = 0 + ((maxC-1) - 0) /2;
+
+        if(adjRow == tRow){ //if same row, move to target col
+            if(tCol > adjCol){
+                while(tCol != adjCol){
+                    adjCol++;
+                    ctr++;
+                }
+            }
+            else{
+                while(tCol != adjCol){
+                    adjCol--;
+                    ctr++;
+                }
+            }
+        }
+
+        if((adjRow != tRow)){  //if diff row
+
+            if((adjCol == 0 && tCol == 0) || (adjCol == maxC-1 && tCol == maxC-1)){ //and on stairs/elevator
+                if(tRow > adjRow){
+
+                    while(adjRow != tRow){
+                        adjRow++;
+                        ctr++;
+                    }
+
+                }
+                else{
+
+                    while(adjRow != tRow){
+                        adjRow--;
+                        ctr++;
+                    }
+                }
+            }
+            else{
+
+                if(adjCol <= mid){
+
+                    while(adjCol != 0){
+                        adjCol--;
+                        ctr++;
+                    }
+
+                    while(adjRow != tRow){
+
+                        if(tRow > adjRow){
+                            adjRow++;
+                            ctr++;
+                        }
+
+                        if(tRow < adjRow){
+                            adjRow--;
+                            ctr++;
+                        }
+                    }
+
+                    while(adjCol != tCol){
+                        adjCol++;
+                        ctr++;
+                    }
+
+                }
+                else{
+
+                    while(adjCol != maxC-1){
+                        adjCol++;
+                        ctr++;
+                    }
+
+                    while(adjRow != tRow){
+
+                        if(tRow > adjRow){
+                            adjRow++;
+                            ctr++;
+                        }
+
+                        if(tRow < adjRow){
+                            adjRow--;
+                            ctr++;
+                        }
+                    }
+
+                    while(adjCol != tCol){
+                        adjCol--;
+                        ctr++;
+                    }
+
+                }
+
+            }
+
+        }
+
+        return ctr;
+
+    }
+
+    public static void GBFS(Agent agent, Tile boss, Tile[][] grid, Boolean[][] visited, ArrayList<Tile> removeTaskTile, int MAX_ROW, int MAX_COL, Scanner sc, boolean needEnter){
+
+        boolean endGBFS = false;
+
+        PriorityQueue<Tile> q = new PriorityQueue<Tile>(new CustomComparator());
+
+        int srow = agent.getX();
+        int scol = agent.getY();
+
+        visited[srow][scol] = true;
+
+        removeTask(grid,removeTaskTile, agent, MAX_ROW, MAX_COL);
+
+        System.out.println();
+        System.out.println("Starting GBFS at (" + srow + ", " + scol + ")");
+        System.out.println("Agent Tasks Left: " + agent.tasksLeft());
+        System.out.println("Move Count: " + agent.getMovCount());
+        System.out.println("Fatigue Points: " + agent.getFatigue());
+
+        printBoard(MAX_ROW, MAX_COL, grid, agent);
+        System.out.println();
+        System.out.println("====================");
+
+        while((agent.tasksLeft()!= 0 || !agent.scan(MAX_ROW, MAX_COL, grid, 0, 0).getIcon().equals("[B]")) && !endGBFS){
+
+            Tile goal;
+            if(agent.tasksLeft() !=0){
+                ArrayList<Tile> agentTasks = agent.getTasks();
+                goal = agentTasks.get(0);
+            }
+            else{
+                goal = boss;
+                for(int i = 0; i < MAX_ROW; i++){
+                    for(int j = 0; j < MAX_COL; j++){
+                        visited[i][j] = false;
+                    }
+                }
+            }
+            
+            
+          
+            
+
+            for(int i = 0; i < 4; i++){
+                Tile adjTile = agent.scan(MAX_ROW, MAX_COL, grid, vRow[i], vCol[i]);
+                if(isValid(visited, adjTile.getX(), adjTile.getY(), MAX_ROW, MAX_COL, grid,agent)){
+                    grid[adjTile.getX()][adjTile.getY()].setH(heuristic(adjTile.getX(), adjTile.getY(), goal.getX(), goal.getY(), MAX_ROW, MAX_COL));
+                    q.add(grid[adjTile.getX()][adjTile.getY()]);
+                }
+                
+            }
+
+        while(!q.isEmpty() && endGBFS == false){
+
+
+            Tile curr = q.poll();
+            int row = curr.getX();
+            int col = curr.getY();
+
+            if(isValid(visited, row, col, MAX_ROW, MAX_COL, grid,agent)){
+
+                visited[row][col] = true;
+
+
+                while ((agent.getX() != row || agent.getY() != col) && !endGBFS) {
+
+
+                    int nextRow = agent.getX();
+                    int nextCol = agent.getY();
+
+
+
+                    if (isVerticalMove(agent.getX(), agent.getY(), MAX_ROW, MAX_COL, agent, grid) && agent.getX() != row) { //move to correct row first if we can move vertically
+                        if (row > agent.getX()){
+                            nextRow = agent.getX() + 1;
+                        }
+                        else {
+                            nextRow = agent.getX() - 1;
+                        }
+
+                        if(agent.scan(MAX_ROW, MAX_COL, grid, 0, 0).getIcon().equals("//")){
+                            agent.incFatigue();
+                        }
+                        else if(agent.scan(MAX_ROW, MAX_COL, grid, 0, 0).getIcon().equals("E")){
+                            agent.incMove();
+                        }
+                    }
+
+                    else if (agent.getY() != col) { //else move to correct column
+                        if (col > agent.getY()){
+                            nextCol = agent.getY() + 1;
+                        }
+                        else {
+                            nextCol = agent.getY() - 1;
+                        }
+                    }
+
+                    //if cant move vertically, move toward stairs/elevator
+                    else if (!isVerticalMove(agent.getX(), agent.getY(), MAX_ROW, MAX_COL, agent, grid) && agent.getX() != row) {
+
+                        if (agent.scan(MAX_ROW, MAX_COL, grid, 0, 1).getIcon().equals("E")){
+                            nextCol = agent.getY() + 1; //move toward elevator
+                        }
+                        else if(agent.scan(MAX_ROW, MAX_COL, grid, 0, -1).getIcon().equals("//")){
+                            nextCol = agent.getY() - 1; //move toward stairs
+                        }
+                        else {
+                            nextCol = agent.getY() + 1; //move toward elevator
+                        }
+
+
+                    }
+
+
+                    agent.move(nextRow, nextCol, MAX_COL);
+                    removeTask(grid, removeTaskTile, agent, MAX_ROW, MAX_COL);
+
+
+                    if (needEnter) {
+                        sc.nextLine();
+
+                        System.out.println("Goal Position (" + goal.getX() + ", " + goal.getY() + ")");
+                        System.out.println("Target Position (" + row + ", " + col + ")");
+                        System.out.println("Moved to (" + agent.getX() + ", " + agent.getY() + ")");
+                        System.out.println("Agent Tasks Left: " + agent.tasksLeft());
+                        System.out.println("Move Count: " + agent.getMovCount());
+                        System.out.println("Fatigue Points: " + agent.getFatigue());
+                        printBoard(MAX_ROW, MAX_COL, grid, agent);
+                        System.out.println("====================");
+                    }
+                    else{
+
+                        System.out.println("Goal Position (" + goal.getX() + ", " + goal.getY() + ")");
+                        System.out.println("Target Position (" + row + ", " + col + ")");
+                        System.out.println("Moved to (" + agent.getX() + ", " + agent.getY() + ")");
+                        System.out.println("Agent Tasks Left: " + agent.tasksLeft());
+                        System.out.println("Move Count: " + agent.getMovCount());
+                        System.out.println("Fatigue Points: " + agent.getFatigue());
+                        printBoard(MAX_ROW, MAX_COL, grid, agent);
+                        System.out.println("====================");
+
+                        try {
+                            Thread.sleep(1000); // 1 second
+                        }
+                        catch (InterruptedException e){ 
+                            Thread.currentThread().interrupt(); 
+                        return;
+                        }
+                    }
+
+                    if(agent.tasksLeft() == 0){ //if there are no tasks left
+                        Tile tile = agent.scan(MAX_ROW, MAX_COL, grid, 0, 0);
+                        String tileIcon = tile.getIcon();
+                        if(tileIcon.equals("[B]")){ //and agent is on boss tile
+                            agent.end();
+                            endGBFS = true; //endDFS regardless if there is nodes left to be explored
+                        }
+                    }
+
+                }
+            }
+
+
+             // push the neighbors of the current cell into the stack so it will be explored later on
+                // in this case the neighbors are its neighbors on all four corners
+
+                if(!q.isEmpty() && !endGBFS){
+                    for(int i = 0; i < 4; i++){
+                        Tile adjTile = agent.scan(MAX_ROW, MAX_COL, grid, vRow[i], vCol[i]);
+                        if(isValid(visited, adjTile.getX(), adjTile.getY(), MAX_ROW, MAX_COL, grid,agent)){
+                            grid[adjTile.getX()][adjTile.getY()].setH(heuristic(adjTile.getX(), adjTile.getY(), goal.getX(), goal.getY(), MAX_ROW, MAX_COL));
+                            q.add(grid[adjTile.getX()][adjTile.getY()]);
+                        }
+                    }
+                }
+
+        }
+
+               
+        }
+
+        if(agent.tasksLeft() == 0){
+            
+        }
+
+
+    }
+    public static void main(String[] args){
+        
+        System.out.println("========================================");
+        System.out.println("OFFICE INTERN: GREEDY BEST FIRST SEARCH");
+        System.out.println("========================================");
+
+
+        Scanner sc = new Scanner(System.in);
+
+        //initialize a game level class
+        gameLevel currLevel = null;
+        
+        //ask user to pick a level to play
+        int lvlchoice = 0;
+        while(lvlchoice != 1 && lvlchoice != 2){
+            System.out.println("[1] Play Level 1");
+            System.out.println("[2] Play Level 2");
+            System.out.print("Enter number of choice: ");
+            lvlchoice = sc.nextInt();
+            if (lvlchoice != 1 && lvlchoice != 2) {
+                System.out.println("Error: Invalid input!\n");
+            }
+        }
+
+        if(lvlchoice == 1){
+            currLevel = setupLvlOne();
+        } else {
+            currLevel = setupLvlTwo();
+        }
+
+        System.out.println("Level " + lvlchoice + " was selected.");
+
+        // make a copy of the tasks so the original will not be changed
+        ArrayList<Tile> taskTiles = new ArrayList<>(currLevel.taskTiles);
+        ArrayList<Tile> removeTaskTile = new ArrayList<>();
+
+        int view = 0;
+        System.out.println();
+        while (view != 1 && view != 2) {
+            System.out.println("[1] Automatic Viewing");
+            System.out.println("[2] Manual Viewing");
+            System.out.print("Enter number of choice: ");
+            view = sc.nextInt(); 
+            if (view != 1 && view != 2) {
+                System.out.println("Error: Invalid input!\n");
+            }
+        }
+        boolean needEnter = (view == 2);
+
+        Boolean visited[][] = new Boolean[currLevel.MAX_ROW][currLevel.MAX_COL];
+
+        Agent agent = new Agent("A", currLevel.srow, currLevel.scol, taskTiles);
+        //printBoard(currLevel.MAX_ROW, currLevel.MAX_COL, currLevel.boardTiles, agent);
+
+        while (!agent.scan(currLevel.MAX_ROW, currLevel.MAX_COL, currLevel.boardTiles, 0, 0).getIcon().equals("[B]")) {
+            for(int i = 0; i < currLevel.MAX_ROW; i++){
+                    for(int j = 0; j < currLevel.MAX_COL; j++){
+                        visited[i][j] = false;
+                    }
+            }
+            GBFS(agent, currLevel.boss, currLevel.boardTiles, visited, removeTaskTile, currLevel.MAX_ROW, currLevel.MAX_COL, sc, needEnter);
+ 
+        }
+        System.out.println("Greedy Best First Search Simulation Complete.");
+    }
+}
